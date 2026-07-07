@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
     QApplication, QWidget, QPushButton, QVBoxLayout,
     QLabel, QSlider, QSystemTrayIcon, QMenu, QMessageBox
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QShortcut, QKeySequence, QAction, QIcon
 
 from Battery_widget import BatteryWidget
@@ -91,6 +91,12 @@ class ControlPanel(QWidget):
         self.x_slider.valueChanged.connect(self.update_position)
         self.y_slider.valueChanged.connect(self.update_position)
 
+        # Batch rapid slider updates so dragging does not rewrite the settings file
+        # on every single value change.
+        self.save_timer = QTimer(self)
+        self.save_timer.setSingleShot(True)
+        self.save_timer.timeout.connect(self.save_positions)
+
         self.setLayout(layout)
 
         # =============================
@@ -169,7 +175,7 @@ class ControlPanel(QWidget):
             self.x_slider.setValue(pos.x())
             self.y_slider.setValue(pos.y())
 
-        self.save_positions()
+        self.schedule_save_positions()
 
     # =============================
     # UPDATE POSITION
@@ -184,7 +190,7 @@ class ControlPanel(QWidget):
             self.x_label.setText(f"X: {x}")
             self.y_label.setText(f"Y: {y}")
 
-            self.save_positions()
+            self.schedule_save_positions()
 
     # =============================
     # RESET LAYOUT WITH CONFIRMATION
@@ -199,6 +205,7 @@ class ControlPanel(QWidget):
         )
 
         if reply == QMessageBox.Yes:
+            self.save_timer.stop()
             self.battery.move(1330, 40)
             self.clock.move(1050, 460)
             self.search.move(240, 35)
@@ -238,6 +245,9 @@ class ControlPanel(QWidget):
 
         with open(SETTINGS_FILE, "w") as f:
             json.dump(data, f, indent=4)
+
+    def schedule_save_positions(self):
+        self.save_timer.start(200)
 
     # =============================
     # LOAD POSITIONS + STATE (FIXED)
