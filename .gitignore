@@ -1,5 +1,5 @@
 # Python cache
-__pycache__/
+__pycache__
 *.pyc
 *.pyo
 *.pyd
@@ -30,4 +30,3 @@ Desktop.ini
 
 # Project-generated state
 widget_positions.json
-
